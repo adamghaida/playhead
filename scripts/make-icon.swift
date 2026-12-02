@@ -16,15 +16,16 @@ func render(_ px: Int) -> Data {
     let s = CGFloat(px) / 1024
     ctx.scaleBy(x: s, y: s)
 
-    let accent = CGColor(red: 0.33, green: 1.0, blue: 0.76, alpha: 1)
+    // Marais: deep wine body, blush play mark, a thin timeline with its playhead.
+    let blush = CGColor(red: 0.965, green: 0.710, blue: 0.765, alpha: 1)
+    let cream = CGColor(red: 0.984, green: 0.929, blue: 0.910, alpha: 1)
     let body = CGRect(x: 100, y: 100, width: 824, height: 824)
     let shape = CGPath(roundedRect: body, cornerWidth: 186, cornerHeight: 186, transform: nil)
 
-    // Body
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: CGColor(gray: 0, alpha: 0.45))
+    ctx.setShadow(offset: CGSize(width: 0, height: -10), blur: 24, color: CGColor(gray: 0, alpha: 0.35))
     ctx.addPath(shape)
-    ctx.setFillColor(CGColor(gray: 0.05, alpha: 1))
+    ctx.setFillColor(CGColor(red: 0.2, green: 0.06, blue: 0.11, alpha: 1))
     ctx.fillPath()
     ctx.restoreGState()
 
@@ -33,64 +34,34 @@ func render(_ px: Int) -> Data {
     ctx.clip()
     let space = CGColorSpaceCreateDeviceRGB()
     let bg = CGGradient(colorsSpace: space, colors: [
-        CGColor(red: 0.10, green: 0.13, blue: 0.15, alpha: 1), CGColor(red: 0.02, green: 0.03, blue: 0.04, alpha: 1),
+        CGColor(red: 0.33, green: 0.12, blue: 0.19, alpha: 1), CGColor(red: 0.18, green: 0.05, blue: 0.10, alpha: 1),
     ] as CFArray, locations: [0, 1])!
     ctx.drawLinearGradient(bg, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 
-    // Grid
-    ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.05))
-    ctx.setLineWidth(3)
-    var p: CGFloat = 100
-    while p <= 924 {
-        ctx.move(to: CGPoint(x: p, y: 100)); ctx.addLine(to: CGPoint(x: p, y: 924))
-        ctx.move(to: CGPoint(x: 100, y: p)); ctx.addLine(to: CGPoint(x: 924, y: p))
-        p += 103
-    }
-    ctx.strokePath()
-
-    // Glow
-    let glow = CGGradient(colorsSpace: space, colors: [
-        CGColor(red: 0.33, green: 1.0, blue: 0.76, alpha: 0.32), CGColor(red: 0.33, green: 1.0, blue: 0.76, alpha: 0),
-    ] as CFArray, locations: [0, 1])!
-    ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 512, y: 540), startRadius: 0,
-                           endCenter: CGPoint(x: 512, y: 540), endRadius: 420, options: [])
-
-    // Timeline track + progress
-    let track = CGRect(x: 220, y: 236, width: 584, height: 26)
-    ctx.addPath(CGPath(roundedRect: track, cornerWidth: 13, cornerHeight: 13, transform: nil))
-    ctx.setFillColor(CGColor(gray: 1, alpha: 0.16))
-    ctx.fillPath()
-    let progress = CGRect(x: 220, y: 236, width: 250, height: 26)
-    ctx.addPath(CGPath(roundedRect: progress, cornerWidth: 13, cornerHeight: 13, transform: nil))
-    ctx.setFillColor(accent)
-    ctx.fillPath()
-
-    // Playhead
-    ctx.setShadow(offset: .zero, blur: 30, color: accent)
-    ctx.addPath(CGPath(roundedRect: CGRect(x: 458, y: 196, width: 24, height: 106), cornerWidth: 12, cornerHeight: 12, transform: nil))
-    ctx.setFillColor(CGColor(gray: 1, alpha: 1))
-    ctx.fillPath()
-
-    // Play triangle
+    // Play mark
     let tri = CGMutablePath()
-    tri.move(to: CGPoint(x: 410, y: 400))
-    tri.addLine(to: CGPoint(x: 410, y: 720))
-    tri.addLine(to: CGPoint(x: 680, y: 560))
+    tri.move(to: CGPoint(x: 408, y: 442))
+    tri.addLine(to: CGPoint(x: 408, y: 730))
+    tri.addLine(to: CGPoint(x: 656, y: 586))
     tri.closeSubpath()
-    ctx.setShadow(offset: .zero, blur: 60, color: accent)
     ctx.setLineJoin(.round)
-    ctx.setLineWidth(56)
-    ctx.setStrokeColor(accent)
-    ctx.setFillColor(accent)
+    ctx.setLineWidth(44)
+    ctx.setStrokeColor(blush)
+    ctx.setFillColor(blush)
     ctx.addPath(tri)
     ctx.drawPath(using: .fillStroke)
-    ctx.restoreGState()
 
-    // Rim
-    ctx.addPath(shape)
-    ctx.setStrokeColor(CGColor(gray: 1, alpha: 0.12))
-    ctx.setLineWidth(4)
-    ctx.strokePath()
+    // Timeline
+    ctx.addPath(CGPath(roundedRect: CGRect(x: 236, y: 282, width: 552, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil))
+    ctx.setFillColor(CGColor(red: 0.984, green: 0.929, blue: 0.910, alpha: 0.22))
+    ctx.fillPath()
+    ctx.addPath(CGPath(roundedRect: CGRect(x: 236, y: 282, width: 230, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil))
+    ctx.setFillColor(blush)
+    ctx.fillPath()
+    ctx.addPath(CGPath(roundedRect: CGRect(x: 458, y: 248, width: 16, height: 80), cornerWidth: 8, cornerHeight: 8, transform: nil))
+    ctx.setFillColor(cream)
+    ctx.fillPath()
+    ctx.restoreGState()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!

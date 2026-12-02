@@ -31,6 +31,12 @@ A fast, native QuickTime Player alternative for macOS. Drop a file in and it pla
 
 Recordings and saved frames go to `~/Movies/Playhead` and open in the player as soon as you stop.
 
+**Themes**
+- Five looks, each with its own palette and title typeface: Marais, Brera, Shibuya, Vesterbro (light) and Tribeca
+- Switch from the swatches on the start screen, View › Theme, or the "…" menu; the choice is remembered
+
+![The five Playhead themes](docs/themes.jpg)
+
 **Inspect**
 - Codec, resolution, frame rate, bitrate, color primaries, transfer function, HDR, bit depth, sample rate, channels, and a live readout of position, frame number and rate
 
