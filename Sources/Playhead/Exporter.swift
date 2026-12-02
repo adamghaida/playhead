@@ -22,13 +22,13 @@ enum ExportPreset: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .original: "Lossless · instant"
-        case .hevc4k: "3840 × 2160 · H.265"
-        case .p1080: "1920 × 1080 · H.264"
-        case .p720: "1280 × 720 · H.264"
-        case .p480: "640 × 480 · H.264"
-        case .audio: "M4A · AAC"
-        case .gif: "640 px · 12 fps"
+        case .original: "Lossless and instant"
+        case .hevc4k: "3840 × 2160, H.265"
+        case .p1080: "1920 × 1080, H.264"
+        case .p720: "1280 × 720, H.264"
+        case .p480: "640 × 480, H.264"
+        case .audio: "M4A, AAC"
+        case .gif: "640 px wide, 12 fps"
         }
     }
 
@@ -195,25 +195,25 @@ struct ExportView: View {
         let sel = model.selection
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Caption("Export")
-                Text(model.title).font(.system(size: 17, weight: .semibold)).lineLimit(1)
+                Text("Export").font(Theme.display(26)).foregroundStyle(Theme.ink)
+                Caption(model.title)
             }
 
             HStack(spacing: 8) {
                 Image(systemName: sel.isPartial ? "scissors" : "arrow.left.and.right")
-                    .foregroundStyle(sel.isPartial ? Theme.amber : Color.white.opacity(0.6))
+                    .foregroundStyle(sel.isPartial ? Theme.amber : Theme.ink.opacity(0.6))
                 Text(sel.isPartial
-                     ? "Selection  \(timecode(sel.start)) → \(timecode(sel.end))  ·  \(String(format: "%.1f", sel.end - sel.start)) s"
-                     : "Entire file  ·  \(timecode(model.duration))")
+                     ? "Selection, \(timecode(sel.start)) to \(timecode(sel.end)) (\(String(format: "%.1f", sel.end - sel.start)) s)"
+                     : "Entire file, \(timecode(model.duration))")
                     .font(Theme.mono(11))
                 if model.hasAdjustments {
-                    Text("+ adjustments").font(Theme.mono(11)).foregroundStyle(Theme.accent)
+                    Text("with adjustments").font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.6))
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .background(Theme.ink.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                 ForEach(presets) { p in
@@ -221,19 +221,19 @@ struct ExportView: View {
                         HStack(spacing: 10) {
                             Image(systemName: p.symbol)
                                 .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(preset == p ? Theme.accent : Color.white.opacity(0.6))
+                                .foregroundStyle(preset == p ? Theme.accent : Theme.ink.opacity(0.6))
                                 .frame(width: 22)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.title).font(.system(size: 13, weight: .semibold))
-                                Text(p.detail).font(Theme.mono(10)).foregroundStyle(Color.white.opacity(0.5))
+                                Text(p.detail).font(Theme.mono(10)).foregroundStyle(Theme.ink.opacity(0.5))
                             }
                             Spacer(minLength: 0)
                         }
                         .padding(10)
-                        .background(Color.white.opacity(preset == p ? 0.1 : 0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(Theme.ink.opacity(preset == p ? 0.1 : 0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(preset == p ? Theme.accent.opacity(0.8) : Color.white.opacity(0.08), lineWidth: 1)
+                                .strokeBorder(preset == p ? Theme.accent.opacity(0.8) : Theme.ink.opacity(0.08), lineWidth: 1)
                         )
                         .contentShape(Rectangle())
                     }
@@ -262,7 +262,7 @@ struct ExportView: View {
         }
         .padding(22)
         .frame(width: 460)
-        .background(Color(white: 0.09))
-        .preferredColorScheme(.dark)
+        .background(Theme.panel)
+        .preferredColorScheme(Theme.scheme)
     }
 }

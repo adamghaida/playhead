@@ -44,13 +44,15 @@ struct ContentView: View {
         .onChange(of: model.isPlaying) { wake() }
         .onChange(of: model.activity) { wake() }
         .onChange(of: model.hasMedia) { wake() }
+        .onChange(of: model.panel) { wake() }
+        .onChange(of: model.trimming) { wake() }
     }
 
     // MARK: Layers
 
     private var stage: some View {
         ZStack {
-            if model.hasVideo { PlayerSurface(model: model) }
+            if model.hasVideo { PlayerSurface(model: model) } else { Theme.base }
 
             Color.clear
                 .contentShape(Rectangle())
@@ -82,24 +84,24 @@ struct ContentView: View {
     private var chromeLayer: some View {
         ZStack {
             VStack(spacing: 0) {
-                LinearGradient(colors: [.black.opacity(0.65), .clear], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [.black.opacity(model.hasVideo ? 0.6 : 0), .clear], startPoint: .top, endPoint: .bottom)
                     .frame(height: 70)
                     .overlay(alignment: .top) {
                         HStack(spacing: 8) {
-                            Text(model.title).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            Text(model.title).font(Theme.display(15)).lineLimit(1)
                             if model.queue.count > 1 {
-                                Text("\(model.index + 1)/\(model.queue.count)")
-                                    .font(Theme.mono(10)).foregroundStyle(Color.white.opacity(0.5))
+                                Text("\(model.index + 1) of \(model.queue.count)").font(Theme.mono(11)).opacity(0.6)
                             }
                             if model.isPlaying, model.liveRate != model.speed, model.liveRate != 0 {
-                                Text(speedLabel(model.liveRate)).font(Theme.mono(10, .bold)).foregroundStyle(Theme.accent)
+                                Text(speedLabel(model.liveRate)).font(Theme.mono(11, .semibold)).opacity(0.8)
                             }
                         }
+                        .foregroundStyle(model.hasVideo ? Color.white : Theme.ink)
                         .padding(.top, 8)
                         .padding(.horizontal, 90)
                     }
                 Spacer()
-                LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [.clear, .black.opacity(model.hasVideo ? 0.5 : 0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 150)
             }
             .allowsHitTesting(false)
@@ -131,9 +133,9 @@ struct ContentView: View {
     private var loading: some View {
         VStack(spacing: 12) {
             ProgressView().controlSize(.large).tint(Theme.accent)
-            Text(model.loadingNote.uppercased())
-                .font(Theme.mono(10, .semibold)).tracking(1.5)
-                .foregroundStyle(Color.white.opacity(0.6))
+            Text(model.loadingNote)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.ink.opacity(0.7))
         }
         .padding(26)
         .panel()
@@ -216,14 +218,14 @@ struct AudioStage: View {
                     Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
                 } else {
                     ZStack {
-                        LinearGradient(colors: [Color(white: 0.16), Color(white: 0.07)], startPoint: .top, endPoint: .bottom)
-                        Image(systemName: "waveform").font(.system(size: 44, weight: .medium)).foregroundStyle(Theme.accent)
+                        Theme.ink.opacity(0.08)
+                        Image(systemName: "waveform").font(.system(size: 40, weight: .regular)).foregroundStyle(Theme.ink.opacity(0.7))
                     }
                 }
             }
             .frame(width: 132, height: 132)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .shadow(color: .black.opacity(0.6), radius: 20, y: 10)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
             .allowsHitTesting(false)
 
             Waveform(model: model)
@@ -247,7 +249,7 @@ struct Waveform: View {
                     let h = max(2, CGFloat(s) * size.height)
                     let rect = CGRect(x: CGFloat(i) * step, y: (size.height - h) / 2, width: max(1, step - 1.5), height: h)
                     let played = Double(i) / Double(samples.count) < progress
-                    ctx.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(played ? Theme.accent : Color.white.opacity(0.22)))
+                    ctx.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(played ? Theme.accent : Theme.ink.opacity(0.22)))
                 }
             }
             .contentShape(Rectangle())
@@ -266,91 +268,86 @@ struct WelcomeView: View {
 
     var body: some View {
         ZStack {
-            GridBackdrop()
-            VStack(spacing: 22) {
-                Spacer(minLength: 30)
-                VStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .fill(Color.white.opacity(0.05))
-                            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.accent.opacity(0.5), lineWidth: 1))
-                        Image(systemName: "play.fill").font(.system(size: 30, weight: .bold)).foregroundStyle(Theme.accent)
-                            .shadow(color: Theme.accent.opacity(0.8), radius: 12)
+            LinearGradient(colors: [Theme.base, Theme.base2], startPoint: .top, endPoint: .bottom)
+
+            HStack(alignment: .top, spacing: 40) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Playhead")
+                        .font(Theme.display(76))
+                        .tracking(Theme.palette.tracking)
+                        .foregroundStyle(Theme.ink)
+                    Text("Drop a file anywhere in this window to play it.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.ink.opacity(0.65))
+                        .padding(.top, 2)
+
+                    if let error = model.errorMessage {
+                        Text(error)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(Theme.amber)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 14)
                     }
-                    .frame(width: 76, height: 76)
 
-                    Text("Drop anything to play").font(.system(size: 24, weight: .semibold))
-                    Text("Video, audio, MKV, WebM, streams — or record something new.")
-                        .font(.system(size: 13)).foregroundStyle(Color.white.opacity(0.5))
+                    VStack(spacing: 0) {
+                        ActionRow(title: "Open file…", shortcut: "⌘O") { model.openPanel() }
+                        ActionRow(title: "Open link…", shortcut: "⌘U") { model.openURLPrompt() }
+                        ActionRow(title: "Record screen", shortcut: "⌃⌘N") { rec.beginScreen() }
+                        ActionRow(title: "Record camera", shortcut: "⌥⌘N") { rec.beginCamera() }
+                        ActionRow(title: "Record audio", shortcut: "⌃⌥⌘N") { rec.beginAudio() }
+                    }
+                    .frame(maxWidth: 340)
+                    .padding(.top, 30)
+                    Spacer(minLength: 0)
                 }
 
-                if let error = model.errorMessage {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(Theme.amber)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 14).padding(.vertical, 9)
-                        .background(Theme.amber.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .frame(maxWidth: 460)
-                }
+                Spacer(minLength: 0)
 
-                HStack(spacing: 10) {
-                    PillButton(title: "Open File", symbol: "folder.fill", prominent: true) { model.openPanel() }
-                    PillButton(title: "Open URL", symbol: "link") { model.openURLPrompt() }
-                }
-
-                HStack(spacing: 10) {
-                    actionCard("Screen", "record.circle", "⌃⌘N") { rec.beginScreen() }
-                    actionCard("Camera", "video.fill", "⌥⌘N") { rec.beginCamera() }
-                    actionCard("Audio", "mic.fill", "⌃⌥⌘N") { rec.beginAudio() }
-                }
-
-                if !model.recents.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !model.recents.isEmpty {
                         HStack {
-                            Caption("Recent")
+                            Caption("Recently played")
                             Spacer()
                             Button("Clear") { model.clearRecents() }
                                 .buttonStyle(.plain)
-                                .font(Theme.mono(10)).foregroundStyle(Color.white.opacity(0.35))
+                                .font(.system(size: 12)).foregroundStyle(Theme.ink.opacity(0.4))
                         }
-                        .padding(.horizontal, 10)
-                        ForEach(model.recents.prefix(5), id: \.self) { url in RecentRow(url: url) }
+                        .padding(.bottom, 6)
+                        ForEach(model.recents.prefix(6), id: \.self) { url in RecentRow(url: url) }
                     }
-                    .frame(maxWidth: 420)
+                    Spacer(minLength: 0)
+                    ThemeSwatches()
                 }
-                Spacer(minLength: 20)
-                Text("SPACE play · ←/→ seek · J K L shuttle · T trim · ⌘E export · ⌘I inspector")
-                    .font(Theme.mono(10)).foregroundStyle(Color.white.opacity(0.28))
-                    .padding(.bottom, 16)
+                .frame(width: 230)
+                .padding(.top, 22)
             }
-            .padding(.horizontal, 30)
-        }
-    }
-
-    private func actionCard(_ title: String, _ symbol: String, _ shortcut: String, action: @escaping () -> Void) -> some View {
-        HoverCard(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.record)
-                Text("Record \(title)").font(.system(size: 12, weight: .semibold))
-                Text(shortcut).font(Theme.mono(10)).foregroundStyle(Color.white.opacity(0.4))
-            }
-            .frame(width: 128, height: 82)
+            .padding(.horizontal, 48)
+            .padding(.top, 64)
+            .padding(.bottom, 34)
+            .frame(maxWidth: 1000, maxHeight: 620)
         }
     }
 }
 
-struct HoverCard<Content: View>: View {
+struct ActionRow: View {
+    let title: String
+    let shortcut: String
     let action: () -> Void
-    @ViewBuilder let content: Content
     @State private var hover = false
 
     var body: some View {
         Button(action: action) {
-            content
-                .background(Color.white.opacity(hover ? 0.1 : 0.045), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(hover ? 0.22 : 0.08), lineWidth: 1))
-                .contentShape(Rectangle())
+            VStack(spacing: 0) {
+                HStack {
+                    Text(title).font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(hover ? Theme.accent : Theme.ink)
+                    Spacer()
+                    Text(shortcut).font(.system(size: 13)).foregroundStyle(Theme.ink.opacity(0.4))
+                }
+                .padding(.vertical, 11)
+                Rectangle().fill(Theme.ink.opacity(0.14)).frame(height: 1)
+            }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
@@ -364,13 +361,13 @@ struct RecentRow: View {
     var body: some View {
         Button { PlayerModel.shared.open([url]) } label: {
             HStack(spacing: 10) {
-                Image(systemName: "play.circle.fill").foregroundStyle(hover ? Theme.accent : Color.white.opacity(0.35))
-                Text(url.deletingPathExtension().lastPathComponent).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                Text(url.deletingPathExtension().lastPathComponent)
+                    .font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    .foregroundStyle(hover ? Theme.accent : Theme.ink)
                 Spacer()
-                Text(url.pathExtension.uppercased()).font(Theme.mono(9, .semibold)).foregroundStyle(Color.white.opacity(0.35))
+                Text(url.pathExtension.lowercased()).font(.system(size: 12)).foregroundStyle(Theme.ink.opacity(0.4))
             }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Color.white.opacity(hover ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .padding(.vertical, 5)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -378,21 +375,28 @@ struct RecentRow: View {
     }
 }
 
-struct GridBackdrop: View {
+struct ThemeSwatches: View {
+    @Bindable var store = ThemeStore.shared
+
     var body: some View {
-        ZStack {
-            Color(white: 0.035)
-            Canvas { ctx, size in
-                let spacing: CGFloat = 32
-                var path = Path()
-                var x: CGFloat = 0
-                while x < size.width { path.move(to: CGPoint(x: x, y: 0)); path.addLine(to: CGPoint(x: x, y: size.height)); x += spacing }
-                var y: CGFloat = 0
-                while y < size.height { path.move(to: CGPoint(x: 0, y: y)); path.addLine(to: CGPoint(x: size.width, y: y)); y += spacing }
-                ctx.stroke(path, with: .color(Color.white.opacity(0.035)), lineWidth: 1)
+        VStack(alignment: .leading, spacing: 8) {
+            Caption("Theme: \(store.palette.name)")
+            HStack(spacing: 8) {
+                ForEach(ThemeStore.all) { p in
+                    Button { withAnimation(.easeInOut(duration: 0.25)) { store.paletteID = p.id } } label: {
+                        ZStack {
+                            Circle().fill(p.base)
+                            Circle().fill(p.accent).frame(width: 9, height: 9)
+                            Circle().strokeBorder(Theme.ink.opacity(p.id == store.paletteID ? 0.9 : 0.25),
+                                                  lineWidth: p.id == store.paletteID ? 2 : 1)
+                        }
+                        .frame(width: 26, height: 26)
+                        .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(p.name)
+                }
             }
-            RadialGradient(colors: [Theme.accent.opacity(0.1), .clear], center: .center, startRadius: 0, endRadius: 420)
-            RadialGradient(colors: [.clear, .black.opacity(0.7)], center: .center, startRadius: 200, endRadius: 800)
         }
     }
 }
@@ -406,7 +410,8 @@ struct SidePanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Caption(panel == .inspector ? "Inspector" : panel == .queue ? "Queue" : "Adjust")
+                Text(panel == .inspector ? "Inspector" : panel == .queue ? "Queue" : "Adjust")
+                    .font(Theme.display(20)).foregroundStyle(Theme.ink)
                 Spacer()
                 IconButton(symbol: "xmark", size: 10, help: "Close") { model.toggle(panel) }
                     .frame(width: 20, height: 20)
@@ -428,7 +433,7 @@ struct SidePanelView: View {
     private var inspector: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("LIVE").font(Theme.mono(10, .bold)).foregroundStyle(Theme.accent)
+                Text("Now").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.ink.opacity(0.5))
                 row("Position", String(format: "%.3f s", model.currentTime))
                 if model.hasVideo { row("Frame", "\(Int((model.currentTime * model.fps).rounded()))") }
                 row("Rate", speedLabel(model.liveRate))
@@ -436,7 +441,7 @@ struct SidePanelView: View {
             }
             ForEach(model.info?.sections ?? []) { section in
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(section.id.uppercased()).font(Theme.mono(10, .bold)).foregroundStyle(Theme.accent)
+                    Text(section.id).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.ink.opacity(0.5)).padding(.top, 2)
                     ForEach(Array(section.rows.enumerated()), id: \.offset) { _, r in row(r.0, r.1) }
                 }
             }
@@ -447,8 +452,8 @@ struct SidePanelView: View {
 
     private func row(_ key: String, _ value: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(key).font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.45)).frame(width: 82, alignment: .leading)
-            Text(value).font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.92)).textSelection(.enabled)
+            Text(key).font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.45)).frame(width: 82, alignment: .leading)
+            Text(value).font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.92)).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -459,7 +464,7 @@ struct SidePanelView: View {
                 HStack(spacing: 8) {
                     Image(systemName: i == model.index ? "play.fill" : "circle.fill")
                         .font(.system(size: i == model.index ? 9 : 4))
-                        .foregroundStyle(i == model.index ? Theme.accent : Color.white.opacity(0.3))
+                        .foregroundStyle(i == model.index ? Theme.accent : Theme.ink.opacity(0.3))
                         .frame(width: 12)
                     Text(url.isFileURL ? url.deletingPathExtension().lastPathComponent : url.absoluteString)
                         .font(.system(size: 12, weight: i == model.index ? .semibold : .regular)).lineLimit(1)
@@ -470,12 +475,12 @@ struct SidePanelView: View {
                     }
                 }
                 .padding(.horizontal, 8).padding(.vertical, 6)
-                .background(Color.white.opacity(i == model.index ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                .background(Theme.ink.opacity(i == model.index ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .contentShape(Rectangle())
                 .onTapGesture { model.playIndex(i) }
             }
             Text("Hold ⌥ while dropping files to add them here")
-                .font(.system(size: 10)).foregroundStyle(Color.white.opacity(0.35)).padding(.top, 8)
+                .font(.system(size: 10)).foregroundStyle(Theme.ink.opacity(0.35)).padding(.top, 8)
         }
     }
 
@@ -490,11 +495,11 @@ struct SidePanelView: View {
                 PillButton(title: "Flip", symbol: "arrow.left.and.right.righttriangle.left.righttriangle.right") { model.flipped.toggle() }
             }
             HStack {
-                Text("Adjustments are baked into exports.").font(.system(size: 10)).foregroundStyle(Color.white.opacity(0.4))
+                Text("Adjustments are baked into exports.").font(.system(size: 10)).foregroundStyle(Theme.ink.opacity(0.4))
                 Spacer()
                 Button("Reset") { model.resetAdjustments() }
                     .buttonStyle(.plain).font(Theme.mono(11, .semibold))
-                    .foregroundStyle(model.hasAdjustments ? Theme.accent : Color.white.opacity(0.3))
+                    .foregroundStyle(model.hasAdjustments ? Theme.accent : Theme.ink.opacity(0.3))
             }
         }
     }
@@ -504,7 +509,7 @@ struct SidePanelView: View {
             HStack {
                 Text(title).font(.system(size: 12, weight: .medium))
                 Spacer()
-                Text(label).font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.55))
+                Text(label).font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.55))
             }
             MiniSlider(value: value, range: range, tint: Theme.accent)
         }

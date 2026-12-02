@@ -8,8 +8,8 @@ struct PlayheadApp: App {
     var body: some Scene {
         Window("Playhead", id: "main") {
             ContentView()
-                .frame(minWidth: 660, minHeight: 400)
-                .preferredColorScheme(.dark)
+                .frame(minWidth: 720, minHeight: 440)
+                .preferredColorScheme(Theme.scheme)
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 980, height: 600)
@@ -107,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct PlayheadCommands: Commands {
     @Bindable var model = PlayerModel.shared
     @Bindable var rec = Recorder.shared
+    @Bindable var themes = ThemeStore.shared
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -169,6 +170,9 @@ struct PlayheadCommands: Commands {
             Button("Picture in Picture") { model.togglePiP() }.keyboardShortcut("p", modifiers: [.shift, .command])
             Toggle("Float on Top", isOn: $model.floatOnTop).keyboardShortcut("t", modifiers: [.option, .command])
             Button("Fit Window to Video") { model.fitWindow() }.keyboardShortcut("1")
+            Picker("Theme", selection: $themes.paletteID) {
+                ForEach(ThemeStore.all) { Text($0.name).tag($0.id) }
+            }
             Divider()
         }
     }

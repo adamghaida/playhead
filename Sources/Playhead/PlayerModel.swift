@@ -671,8 +671,8 @@ final class PlayerModel {
         let area = screen.visibleFrame
         var size = hasVideo ? displaySize : CGSize(width: 760, height: 440)
         let fit = min(1, area.width * 0.82 / size.width, area.height * 0.82 / size.height)
-        let grow = max(1, 640 / (size.width * fit))
-        size = CGSize(width: size.width * fit * grow, height: max(360, size.height * fit * grow))
+        let grow = max(1, 720 / (size.width * fit))
+        size = CGSize(width: size.width * fit * grow, height: max(440, size.height * fit * grow))
         var frame = NSRect(x: w.frame.midX - size.width / 2, y: w.frame.midY - size.height / 2, width: size.width, height: size.height)
         frame.origin.x = max(area.minX, min(frame.origin.x, area.maxX - frame.width))
         frame.origin.y = max(area.minY, min(frame.origin.y, area.maxY - frame.height))

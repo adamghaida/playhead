@@ -337,15 +337,16 @@ struct RecorderView: View {
 
     var body: some View {
         ZStack {
-            if rec.mode == .camera { CameraPreview(session: rec.captureSession) }
+            if rec.mode == .camera { CameraPreview(session: rec.captureSession) } else { Theme.base }
 
             VStack(spacing: 18) {
                 if rec.mode != .camera {
                     Spacer()
-                    Caption(rec.mode == .audio ? "Audio recording" : "Screen recording")
+                    Text(rec.mode == .audio ? "Audio recording" : "Screen recording")
+                        .font(Theme.display(22)).foregroundStyle(Theme.ink.opacity(0.7))
                     Text(clock)
                         .font(Theme.mono(64, .light))
-                        .foregroundStyle(rec.isRecording ? Color.white : Color.white.opacity(0.4))
+                        .foregroundStyle(rec.isRecording ? Theme.ink : Theme.ink.opacity(0.4))
                         .contentTransition(.numericText())
                     if rec.mode == .audio { meter.frame(height: 70).padding(.horizontal, 60) }
                 }
@@ -354,7 +355,7 @@ struct RecorderView: View {
                     PillButton(title: "Cancel") { rec.cancel() }
                     Button { rec.mode == .screen ? rec.stop() : rec.toggleRecording() } label: {
                         ZStack {
-                            Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 3).frame(width: 58, height: 58)
+                            Circle().strokeBorder(Theme.ink.opacity(0.9), lineWidth: 3).frame(width: 58, height: 58)
                             RoundedRectangle(cornerRadius: rec.isRecording ? 6 : 24, style: .continuous)
                                 .fill(Theme.record)
                                 .frame(width: rec.isRecording ? 22 : 46, height: rec.isRecording ? 22 : 46)
@@ -363,9 +364,9 @@ struct RecorderView: View {
                     }
                     .buttonStyle(.plain)
                     .help(rec.isRecording ? "Stop" : "Record")
-                    Text(rec.mode == .camera ? clock : rec.isRecording ? "REC" : "READY")
+                    Text(rec.mode == .camera ? clock : rec.isRecording ? "Recording" : "Ready")
                         .font(Theme.mono(12, .semibold))
-                        .foregroundStyle(rec.isRecording ? Theme.record : Color.white.opacity(0.5))
+                        .foregroundStyle(rec.isRecording ? Theme.record : Theme.ink.opacity(0.5))
                         .frame(width: 76, alignment: .leading)
                 }
                 .padding(.horizontal, 20)

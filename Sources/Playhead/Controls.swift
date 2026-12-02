@@ -46,12 +46,13 @@ struct AirPlayButton: NSViewRepresentable {
         let v = AVRoutePickerView()
         v.isRoutePickerButtonBordered = false
         v.player = PlayerModel.shared.player
-        v.setRoutePickerButtonColor(NSColor.white.withAlphaComponent(0.8), for: .normal)
-        v.setRoutePickerButtonColor(NSColor(Theme.accent), for: .active)
         return v
     }
 
-    func updateNSView(_ nsView: AVRoutePickerView, context: Context) {}
+    func updateNSView(_ nsView: AVRoutePickerView, context: Context) {
+        nsView.setRoutePickerButtonColor(NSColor(Theme.ink).withAlphaComponent(0.8), for: .normal)
+        nsView.setRoutePickerButtonColor(NSColor(Theme.accent), for: .active)
+    }
 }
 
 // MARK: - Timeline
@@ -79,14 +80,13 @@ struct Scrubber: View {
             let h: CGFloat = active ? 6 : 4
 
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.16)).frame(height: h)
-                Capsule().fill(Color.white.opacity(0.2)).frame(width: x(model.buffered), height: h)
+                Capsule().fill(Theme.ink.opacity(0.16)).frame(height: h)
+                Capsule().fill(Theme.ink.opacity(0.2)).frame(width: x(model.buffered), height: h)
                 Capsule().fill(Theme.accent).frame(width: x(model.currentTime), height: h)
-                    .shadow(color: Theme.accent.opacity(0.7), radius: 5)
 
                 if let a = model.loopA {
                     let end = model.loopB ?? a
-                    Rectangle().fill(Color.white.opacity(0.35)).frame(width: max(2, x(end) - x(a)), height: 12)
+                    Rectangle().fill(Theme.ink.opacity(0.35)).frame(width: max(2, x(end) - x(a)), height: 12)
                         .offset(x: x(a)).allowsHitTesting(false)
                 }
 
@@ -103,9 +103,9 @@ struct Scrubber: View {
                 }
 
                 if let hx = hoverX, target == nil {
-                    Rectangle().fill(Color.white.opacity(0.6)).frame(width: 1, height: 14).offset(x: hx)
+                    Rectangle().fill(Theme.ink.opacity(0.6)).frame(width: 1, height: 14).offset(x: hx)
                 }
-                Circle().fill(Color.white).frame(width: 12, height: 12)
+                Circle().fill(Theme.accent).frame(width: 12, height: 12)
                     .offset(x: x(model.currentTime) - 6)
                     .opacity(active ? 1 : 0)
             }
@@ -165,7 +165,7 @@ struct Scrubber: View {
                 let width = bubbleWidth - 8
                 let height = min(width, width * size.height / max(size.width, 1))
                 ZStack {
-                    Color.white.opacity(0.06)
+                    Theme.ink.opacity(0.06)
                     if let thumb {
                         Image(decorative: thumb, scale: 1)
                             .resizable()
@@ -211,7 +211,7 @@ struct ControlBar: View {
 
             HStack(spacing: 10) {
                 Button { model.showFrames.toggle() } label: {
-                    Text(leftLabel).font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.9))
+                    Text(leftLabel).font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.9))
                         .frame(minWidth: 44, alignment: .leading)
                 }
                 .buttonStyle(.plain)
@@ -220,7 +220,7 @@ struct ControlBar: View {
                 Scrubber(model: model)
 
                 Button { model.showRemaining.toggle() } label: {
-                    Text(rightLabel).font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.55))
+                    Text(rightLabel).font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.55))
                         .frame(minWidth: 44, alignment: .trailing)
                 }
                 .buttonStyle(.plain)
@@ -230,7 +230,7 @@ struct ControlBar: View {
             HStack(spacing: 0) {
                 HStack(spacing: 4) {
                     IconButton(symbol: volumeSymbol, help: "Mute (M)") { model.toggleMute() }
-                    MiniSlider(value: $model.volume, tint: model.muted ? Color.white.opacity(0.3) : .white)
+                    MiniSlider(value: $model.volume, tint: model.muted ? Theme.ink.opacity(0.3) : .white)
                         .frame(width: 72)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -243,7 +243,7 @@ struct ControlBar: View {
                     Button { model.togglePlay() } label: {
                         Image(systemName: model.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 20, weight: .bold))
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Theme.ink)
                             .frame(width: 42, height: 36)
                             .contentShape(Rectangle())
                             .contentTransition(.symbolEffect(.replace))
@@ -297,12 +297,12 @@ struct ControlBar: View {
     private var trimRow: some View {
         HStack(spacing: 10) {
             Image(systemName: "scissors").foregroundStyle(Theme.amber)
-            Text("\(timecode(model.trimIn)) → \(timecode(model.trimOut))")
+            Text("\(timecode(model.trimIn)) – \(timecode(model.trimOut))")
                 .font(Theme.mono(11, .semibold))
             Text(String(format: "%.1f s", model.trimOut - model.trimIn))
-                .font(Theme.mono(11)).foregroundStyle(Color.white.opacity(0.5))
+                .font(Theme.mono(11)).foregroundStyle(Theme.ink.opacity(0.5))
             Text("Drag the yellow handles, or press I and O")
-                .font(.system(size: 11)).foregroundStyle(Color.white.opacity(0.45)).lineLimit(1)
+                .font(.system(size: 11)).foregroundStyle(Theme.ink.opacity(0.45)).lineLimit(1)
             Spacer()
             PillButton(title: "Cancel") { model.trimming = false }
             PillButton(title: "Export clip", symbol: "square.and.arrow.up", prominent: true, tint: Theme.amber) {
@@ -321,8 +321,8 @@ struct ControlBar: View {
             }
         } label: {
             Text(speedLabel(model.speed))
-                .font(Theme.mono(11, .bold))
-                .foregroundStyle(model.speed == 1 ? Color.white.opacity(0.8) : Theme.accent)
+                .font(Theme.mono(12, .semibold))
+                .foregroundStyle(model.speed == 1 ? Theme.ink.opacity(0.8) : Theme.accent)
                 .frame(width: 44, height: 30)
                 .contentShape(Rectangle())
         }
@@ -369,6 +369,11 @@ struct ControlBar: View {
             Button { model.cycleLoop() } label: {
                 Label(model.loopMode == .off ? "Loop" : model.loopMode == .one ? "Loop: This File" : "Loop: Queue", systemImage: "repeat")
             }
+            Menu("Theme") {
+                ForEach(ThemeStore.all) { p in
+                    Button { ThemeStore.shared.paletteID = p.id } label: { check(p.name, Theme.palette.id == p.id) }
+                }
+            }
             Button { model.cycleABLoop() } label: {
                 Label(model.loopA == nil ? "Set A–B Loop Start" : model.loopB == nil ? "Set A–B Loop End" : "Clear A–B Loop",
                       systemImage: "repeat.1")
@@ -387,7 +392,7 @@ struct ControlBar: View {
     private func menuIcon(_ symbol: String, active: Bool) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(active ? Theme.accent : Color.white.opacity(0.8))
+            .foregroundStyle(active ? Theme.accent : Theme.ink.opacity(0.8))
             .frame(width: 30, height: 30)
             .contentShape(Rectangle())
     }
