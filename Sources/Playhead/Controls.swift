@@ -63,10 +63,12 @@ struct Scrubber: View {
 
     @State private var hoverX: CGFloat?
     @State private var thumb: CGImage?
-    @State private var thumbTask: Task<Void, Never>?
     @State private var target: Target?
+    @State private var dragX: CGFloat?
+    @State private var wanted: Double?
+    @State private var loading = false
 
-    private let bubbleWidth: CGFloat = 168
+    private let bubbleWidth: CGFloat = 232
 
     var body: some View {
         GeometryReader { geo in
@@ -113,6 +115,8 @@ struct Scrubber: View {
                 DragGesture(minimumDistance: 0)
                     .onChanged { g in
                         let t = Double(min(1, max(0, g.location.x / w))) * model.duration
+                        dragX = min(max(0, g.location.x), w)
+                        requestThumb(t)
                         if target == nil {
                             if model.trimming, abs(g.startLocation.x - x(model.trimIn)) < 9 { target = .trimIn }
                             else if model.trimming, abs(g.startLocation.x - x(model.trimOut)) < 9 { target = .trimOut }
@@ -128,6 +132,8 @@ struct Scrubber: View {
                     .onEnded { _ in
                         if target == .playhead { model.endScrub() }
                         target = nil
+                        dragX = nil
+                        if hoverX == nil { wanted = nil; thumb = nil }
                     }
             )
             .onContinuousHover { phase in
@@ -137,12 +143,11 @@ struct Scrubber: View {
                     requestThumb(Double(hoverX! / w) * model.duration)
                 case .ended:
                     hoverX = nil
-                    thumbTask?.cancel()
-                    thumb = nil
+                    if dragX == nil { wanted = nil; thumb = nil }
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                if let hx = hoverX, model.duration > 0 {
+                if let hx = dragX ?? hoverX, model.duration > 0 {
                     bubble(time: Double(hx / w) * model.duration)
                         .offset(x: min(max(0, hx - bubbleWidth / 2), max(0, w - bubbleWidth)), y: -28)
                         .allowsHitTesting(false)
@@ -155,16 +160,24 @@ struct Scrubber: View {
 
     private func bubble(time: Double) -> some View {
         VStack(spacing: 4) {
-            if let thumb {
-                Image(decorative: thumb, scale: 1)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: bubbleWidth - 8)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            if model.canPeek {
+                let size = model.naturalSize
+                let width = bubbleWidth - 8
+                let height = min(width, width * size.height / max(size.width, 1))
+                ZStack {
+                    Color.white.opacity(0.06)
+                    if let thumb {
+                        Image(decorative: thumb, scale: 1)
+                            .resizable()
+                            .aspectRatio(contentMode: .fit)
+                    }
+                }
+                .frame(width: width, height: height)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
             Text(timecode(time, forceHours: model.duration >= 3600))
                 .font(Theme.mono(11, .semibold))
-                .padding(.bottom, thumb == nil ? 0 : 2)
+                .padding(.bottom, model.canPeek ? 2 : 0)
         }
         .padding(4)
         .frame(width: bubbleWidth)
@@ -172,11 +185,17 @@ struct Scrubber: View {
     }
 
     private func requestThumb(_ time: Double) {
-        thumbTask?.cancel()
-        thumbTask = Task {
-            try? await Task.sleep(for: .milliseconds(25))
-            guard !Task.isCancelled, let image = await model.thumbnail(at: time), !Task.isCancelled else { return }
-            thumb = image
+        // Latest wins: never cancel a frame in flight, just queue the newest position,
+        // so the peek keeps refreshing while the pointer is moving.
+        wanted = time
+        guard !loading, model.canPeek else { return }
+        loading = true
+        Task {
+            while let t = wanted {
+                wanted = nil
+                if let image = await model.thumbnail(at: t), hoverX != nil || dragX != nil { thumb = image }
+            }
+            loading = false
         }
     }
 }

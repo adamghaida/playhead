@@ -25,6 +25,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { Self.handle(event) } ? nil : event
         }
+        // Paths given on the command line: Playhead movie.mp4
+        let files = CommandLine.arguments.dropFirst()
+            .filter { !$0.hasPrefix("-") && FileManager.default.fileExists(atPath: $0) }
+            .map { URL(fileURLWithPath: $0) }
+        if !files.isEmpty, PlayerModel.shared.queue.isEmpty { PlayerModel.shared.open(files) }
         if let dir = ProcessInfo.processInfo.environment["PLAYHEAD_SELFTEST"] {
             Task { @MainActor in await SelfTest.run(outputDir: URL(fileURLWithPath: dir)) }
         }

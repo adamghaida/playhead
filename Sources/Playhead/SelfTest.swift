@@ -16,7 +16,7 @@ enum SelfTest {
             if !ok { failures += 1 }
         }
 
-        model.volume = 0
+        model.muted = true   // not persisted, unlike volume
         for url in files {
             await model.load(url, autoplay: true)
             try? await Task.sleep(for: .seconds(1.5))

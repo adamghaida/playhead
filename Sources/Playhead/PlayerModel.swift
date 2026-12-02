@@ -284,8 +284,8 @@ final class PlayerModel {
 
             let gen2 = AVAssetImageGenerator(asset: asset)
             gen2.appliesPreferredTrackTransform = true
-            gen2.maximumSize = CGSize(width: 360, height: 360)
-            let tol = CMTime(seconds: max(0.5, duration / 200), preferredTimescale: 600)
+            gen2.maximumSize = CGSize(width: 480, height: 480)
+            let tol = CMTime(seconds: min(2, max(0.25, duration / 400)), preferredTimescale: 600)
             gen2.requestedTimeToleranceBefore = tol
             gen2.requestedTimeToleranceAfter = tol
             thumbGenerator = hasVideo && url.isFileURL ? gen2 : nil
@@ -611,6 +611,8 @@ final class PlayerModel {
     }
 
     // MARK: Frames
+
+    var canPeek: Bool { thumbGenerator != nil }
 
     func thumbnail(at time: Double) async -> CGImage? {
         guard let g = thumbGenerator else { return nil }
